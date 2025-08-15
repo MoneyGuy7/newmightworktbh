@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, maximum-scale=1"
+/>
+<title>Connection Flow • Bright Green & Black</title>
+<style>
+/* =============================================================================
+   GLOBAL BASE — bright green (#39ff14) on black
+   ========================================================================== */
+:root{
+  --bg: #000000;
+  --panel: #051403;
+  --panel-2:#071a05;
+  --ink: #39ff14;
+  --ink-dim: rgba(57,255,20,0.7);
+  --mesh: #0b2d08;
+  --border: #118c0c;
+  --glow: #39ff14;
+}
+
+*{ box-sizing:border-box; }
+html,body{
+  margin:0;
+  padding:0;
+  height:100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+  letter-spacing:.02em;
+  overflow:hidden;
+  user-select:none;
+}
+
+#app{
+  width:100vw;
+  height:100vh;
+  position:relative;
+  display:block;
+  background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(57,255,20,.08), transparent 60%),
+    radial-gradient(900px 500px at 90% 80%, rgba(57,255,20,.06), transparent 60%),
+    linear-gradient(180deg, #000, #010801 65%, #000 100%);
+}
+
+.page{
+  position:absolute;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  padding:24px;
+}
+.page.active{ display:flex; }
+
+/* Decorative top rail & bottom rail */
+.rail{
+  position:absolute;
+  left:0; right:0;
+  height:72px;
+  pointer-events:none;
+}
+.rail.top{
+  top:0;
+  background:
+    linear-gradient(180deg, rgba(57,255,20,.18), rgba(57,255,20,.06) 40%, transparent 100%);
+  border-bottom:1px solid var(--border);
+  box-shadow: 0 10px 40px rgba(57,255,20,.06);
+}
+.rail.bottom{
+  bottom:0;
+  background:
+    linear-gradient(0deg, rgba(57,255,20,.14), rgba(57,255,20,.04) 40%, transparent 100%);
+  border-top:1px solid var(--border);
+  box-shadow: 0 -10px 40px rgba(57,255,20,.06);
+}
+
+/* Header badge */
+.badge{
+  position:absolute;
+  top:16px;
+  left:16px;
+  padding:8px 14px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background: rgba(7,26,5,.6);
+  box-shadow: 0 0 12px rgba(57,255,20,.18), inset 0 0 12px rgba(57,255,20,.08);
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  font-size:12px;
+}
+
+/* Panels */
+.panel{
+  background: var(--panel);
+  border:1px solid var(--border);
+  border-radius:18px;
+  box-shadow:
+    0 0 0 1px rgba(57,255,20,.1) inset,
+    0 8px 40px rgba(57,255,20,.08),
+    0 0 60px rgba(57,255,20,.06);
+  padding:24px;
+}
+
+/* Buttons */
+.btn{
+  appearance:none;
+  background:transparent;
+  color:var(--ink);
+  border:1.8px solid var(--border);
+  border-radius:12px;
+  padding:10px 18px;
+  font-weight:800;
+  letter-spacing:.08em;
+  cursor:pointer;
+  transition: transform .06s ease, background-color .25s ease, color .25s ease, box-shadow .25s ease;
+  text-shadow: 0 0 10px rgba(57,255,20,.44);
+  margin:6px 8px 0 8px;
+}
+.btn:hover{
+  background: var(--ink);
+  color:#000;
+  box-shadow: 0 0 24px rgba(57,255,20,.55);
+}
+.btn:active{ transform:scale(.97); }
+.btn.alt{
+  border-style:dashed;
+  opacity:.9;
+}
+
+/* Titles & copy */
+h1,h2,h3,p{ margin:0; }
+h1{
+  font-size: clamp(28px, 3.6vw, 54px);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  text-shadow: 0 0 18px rgba(57,255,20,.55), 0 0 36px rgba(57,255,20,.35);
+  font-weight:900;
+}
+h2{
+  font-size: clamp(18px, 2.2vw, 28px);
+  letter-spacing:.08em;
+  font-weight:800;
+  opacity:.92;
+}
+h3{
+  font-size: clamp(14px, 1.6vw, 20px);
+  letter-spacing:.06em;
+  font-weight:800;
+  opacity:.9;
+}
+.copy{
+  font-weight:700;
+  letter-spacing:.06em;
+  opacity:.85;
+}
+
+/* Loading circle */
+.loader{
+  width:min(240px, 40vw);
+  height:min(240px, 40vw);
+  margin-bottom:18px;
+}
+.loader circle.bg{
+  fill:none;
+  stroke:#0a2900;
+  stroke-width:14;
+}
+.loader circle.fg{
+  fill:none;
+  stroke:var(--ink);
+  stroke-linecap:round;
+  stroke-width:14;
+  filter: drop-shadow(0 0 10px var(--glow));
+  transition: stroke-dashoffset .25s ease;
+}
+
+/* Wifi icon */
+.wifi{
+  width:min(120px, 18vw);
+  height:min(120px, 18vw);
+  margin-bottom:10px;
+}
+.wifi path{
+  fill:none;
+  stroke:var(--ink);
+  stroke-width:6;
+  filter: drop-shadow(0 0 10px var(--glow));
+}
+.wifi circle{
+  fill:var(--ink);
+  filter: drop-shadow(0 0 12px var(--glow));
+}
+
+/* IP row */
+.ip{
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-weight:900;
+  letter-spacing:.12em;
+  font-size: clamp(18px, 3.4vw, 34px);
+  text-shadow: 0 0 10px rgba(57,255,20,.5);
+  margin:6px 0 4px;
+}
+.speeds{
+  font-weight:800;
+  letter-spacing:.08em;
+  font-size: clamp(14px, 2.2vw, 22px);
+  opacity:.92;
+  margin-bottom:14px;
+}
+.q{
+  font-weight:900;
+  letter-spacing:.09em;
+  font-size: clamp(14px, 2.2vw, 22px);
+}
+
+/* Uploading */
+.ticker{
+  display:inline-block;
+  min-width: 1.2em;
+  animation: dots 1.8s infinite;
+}
+@keyframes dots{
+  0% { opacity:1; }
+  50%{ opacity:.3; }
+  100%{ opacity:1; }
+}
+
+/* Success + map */
+.success-title{
+  margin-bottom:6px;
+}
+.success-sub{
+  margin-bottom:18px;
+}
+.city-name{
+  margin-top:10px;
+  font-size: clamp(18px, 2.6vw, 34px);
+  font-weight:900;
+  letter-spacing:.12em;
+  text-shadow: 0 0 20px rgba(57,255,20,.6), 0 0 36px rgba(57,255,20,.4);
+}
+
+/* Map container */
+.map-wrap{
+  width:min(960px, 94vw);
+  height:auto;
+  border-radius:18px;
+  border:1px solid var(--border);
+  box-shadow: 0 0 24px rgba(57,255,20,.22), inset 0 0 20px rgba(57,255,20,.08);
+  overflow:hidden;
+  background: linear-gradient(180deg, rgba(7,26,5,.8), rgba(7,26,5,.4));
+  margin-top:12px;
+}
+
+.world{
+  width:100%;
+  height:auto;
+  display:block;
+  filter: drop-shadow(0 0 14px rgba(57,255,20,.25));
+}
+.land{
+  fill:#0a2900;
+  stroke:var(--ink);
+  stroke-width:.65;
+  opacity:.9;
+}
+.graticule line{
+  stroke:#0e3010;
+  stroke-width:.6;
+}
+.marker{
+  fill:var(--ink);
+  filter: drop-shadow(0 0 12px var(--glow));
+}
+.label{
+  font-family: ui-monospace, monospace;
+  font-weight:800;
+  font-size: 11px;
+  fill: var(--ink);
+  text-shadow: 0 0 8px rgba(57,255,20,.5);
+  paint-order: stroke;
+  stroke: rgba(0,0,0,.7);
+  stroke-width:2px;
+}
+
+/* Tiny grid dots for flair */
+.mesh{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(57,255,20,.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  opacity:.35;
+}
+
+/* Little corner status lights */
+.light{
+  position:absolute;
+  width:10px; height:10px;
+  border-radius:50%;
+  background: var(--ink);
+  box-shadow: 0 0 10px var(--ink), 0 0 24px var(--ink);
+  opacity:.85;
+}
+.light.l1{ top:10px; right:16px; }
+.light.l2{ bottom:10px; left:16px; opacity:.55; }
+.light.l3{ bottom:10px; right:16px; opacity:.35; }
+
+/* Accessibility-only text (not visible) */
+.visually-hidden{
+  position:absolute !important;
+  height:1px; width:1px;
+  overflow:hidden; clip:rect(1px, 1px, 1px, 1px);
+  white-space:nowrap; border:0; padding:0; margin:-1px;
+}
+
+/* =============================================================================
+   END GLOBAL
+   ========================================================================== */
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite" aria-atomic="true">
+  <!-- decorative mesh + rails -->
+  <div class="mesh"></div>
+  <div class="rail top"></div>
+  <div class="rail bottom"></div>
+  <div class="badge">secure link • v1.0</div>
+  <div class="light l1" aria-hidden="true"></div>
+  <div class="light l2" aria-hidden="true"></div>
+  <div class="light l3" aria-hidden="true"></div>
+
+  <!-- ==============================================================
+       PAGE 1 — LOADING (10s, 0→100%)
+       ============================================================== -->
+  <section id="page-loading" class="page active" aria-label="Initializing connection">
+    <div class="panel" style="text-align:center; max-width:720px; width:min(92vw,720px);">
+      <svg class="loader" viewBox="0 0 240 240" role="img" aria-labelledby="loadTitle">
+        <title id="loadTitle">Loading progress</title>
+        <defs>
+          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="b"/>
+            <feMerge>
+              <feMergeNode in="b"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <circle class="bg" cx="120" cy="120" r="92"></circle>
+        <circle id="loadFg" class="fg" cx="120" cy="120" r="92"
+          stroke-dasharray="578.0" stroke-dashoffset="578.0"
+          transform="rotate(-90 120 120)"></circle>
+        <text id="loadPct" x="120" y="128" text-anchor="middle"
+          font-size="48" font-weight="900" fill="var(--ink)"
+          style="filter:url(#softGlow);">0%</text>
+      </svg>
+      <h1>Preparing Connection</h1>
+      <h3 class="copy">Optimizing handshake, calibrating latency, syncing routes…</h3>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       PAGE 2 — WIFI CONNECTED (brief pause)
+       ============================================================== -->
+  <section id="page-wifi" class="page" aria-label="Wi‑Fi connected">
+    <div class="panel" style="text-align:center; max-width:720px; width:min(92vw,720px);">
+      <svg class="wifi" viewBox="0 0 64 64" role="img" aria-labelledby="wifiTitle">
+        <title id="wifiTitle">Wi‑Fi Connected</title>
+        <path d="M2 38a30 30 0 0 1 60 0"></path>
+        <path d="M10 46a22 22 0 0 1 44 0"></path>
+        <path d="M18 54a14 14 0 0 1 28 0"></path>
+        <circle cx="32" cy="60" r="4"></circle>
+      </svg>
+      <h1>Wi‑Fi Connected</h1>
+      <h3 class="copy">Link established • Signal stable • Encryption active</h3>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       PAGE 3 — IP & SPEED CONFIRM (Yes → Uploading, No → reset to Wi‑Fi)
+       ============================================================== -->
+  <section id="page-ip" class="page" aria-label="Confirm IP and speed">
+    <div class="panel" style="text-align:center; max-width:820px; width:min(96vw,820px);">
+      <h2>Detected IP Address</h2>
+      <div id="ipText" class="ip">0.0.0.0</div>
+      <div id="speedText" class="speeds">Download: -- Mbps • Upload: -- Mbps</div>
+      <div class="q" style="margin-top:4px;">Is this correct?</div>
+      <div style="margin-top:8px;">
+        <button id="btnYes" class="btn">Yes</button>
+        <button id="btnNo" class="btn alt">No</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       PAGE 4 — UPLOADING TO SERVERS (progress)
+       ============================================================== -->
+  <section id="page-upload" class="page" aria-label="Uploading to servers">
+    <div class="panel" style="text-align:center; max-width:720px; width:min(92vw,720px);">
+      <h2>Uploading to servers<span class="ticker">…</span></h2>
+      <svg class="loader" viewBox="0 0 240 240" role="img" aria-labelledby="upTitle">
+        <title id="upTitle">Upload progress</title>
+        <circle class="bg" cx="120" cy="120" r="92"></circle>
+        <circle id="upFg" class="fg" cx="120" cy="120" r="92"
+          stroke-dasharray="578.0" stroke-dashoffset="578.0"
+          transform="rotate(-90 120 120)"></circle>
+        <text id="upPct" x="120" y="128" text-anchor="middle"
+          font-size="48" font-weight="900" fill="var(--ink)">0%</text>
+      </svg>
+      <h3 class="copy">Packaging telemetry • Verifying checksum • Streaming shards</h3>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       PAGE 5 — UPLOAD SUCCESS + WORLD MAP + CITY NAME ABOVE
+       ============================================================== -->
+  <section id="page-success" class="page" aria-label="Upload successful">
+    <div class="panel" style="text-align:center; max-width:1040px; width:min(98vw,1040px);">
+      <h1 class="success-title">Upload Successful</h1>
+      <h3 class="success-sub">Route locked to server:</h3>
+      <div id="cityName" class="city-name">Loading city…</div>
+
+      <div class="map-wrap" aria-hidden="false">
+        <!-- WORLD MAP SVG (simplified continents + 40 server markers, labels injected by JS) -->
+        <svg id="world" class="world" viewBox="0 0 960 500" role="img" aria-labelledby="mapTitle">
+          <title id="mapTitle">World map with server locations</title>
+
+          <!-- Background mesh & subtle glow -->
+          <defs>
+            <radialGradient id="bgGlow" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stop-color="rgba(57,255,20,0.06)" />
+              <stop offset="100%" stop-color="rgba(57,255,20,0)" />
+            </radialGradient>
+            <filter id="markerGlow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2" result="b"/>
+              <feMerge>
+                <feMergeNode in="b"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <rect x="0" y="0" width="960" height="500" fill="url(#bgGlow)"></rect>
+
+          <!-- Graticule (lon/lat grid) -->
+          <g class="graticule" aria-hidden="true">
+            <!-- vertical lines -->
+            <line x1="40" y1="20" x2="40" y2="480"></line>
+            <line x1="120" y1="20" x2="120" y2="480"></line>
+            <line x1="200" y1="20" x2="200" y2="480"></line>
+            <line x1="280" y1="20" x2="280" y2="480"></line>
+            <line x1="360" y1="20" x2="360" y2="480"></line>
+            <line x1="440" y1="20" x2="440" y2="480"></line>
+            <line x1="520" y1="20" x2="520" y2="480"></line>
+            <line x1="600" y1="20" x2="600" y2="480"></line>
+            <line x1="680" y1="20" x2="680" y2="480"></line>
+            <line x1="760" y1="20" x2="760" y2="480"></line>
+            <line x1="840" y1="20" x2="840" y2="480"></line>
+            <line x1="920" y1="20" x2="920" y2="480"></line>
+            <!-- horizontal lines -->
+            <line x1="20" y1="60"  x2="940" y2="60"></line>
+            <line x1="20" y1="120" x2="940" y2="120"></line>
+            <line x1="20" y1="180" x2="940" y2="180"></line>
+            <line x1="20" y1="240" x2="940" y2="240"></line>
+            <line x1="20" y1="300" x2="940" y2="300"></line>
+            <line x1="20" y1="360" x2="940" y2="360"></line>
+            <line x1="20" y1="420" x2="940" y2="420"></line>
+            <line x1="20" y1="480" x2="940" y2="480"></line>
+          </g>
+
+          <!-- Simplified land (hand-drawn polygon, stylized) -->
+          <g aria-label="Land masses">
+            <path class="land" d="
+              M 30 280
+              L 60 250 L 85 235 L 110 220 L 140 210 L 170 205 L 195 210 L 225 220 L 255 230
+              L 290 235 L 315 240 L 335 255 L 360 270 L 390 275 L 420 270 L 450 260 L 470 245
+              L 495 230 L 525 220 L 555 210 L 585 205 L 610 205 L 630 215 L 650 230 L 670 245
+              L 695 260 L 720 270 L 750 280 L 780 295 L 800 312 L 815 330 L 830 355 L 845 380
+              L 860 400 L 880 415 L 900 430 L 920 445 L 940 460
+              L 940 490 L 20 490 L 20 300 Z
+            "></path>
+
+            <!-- A few decorative islands to suggest regions -->
+            <path class="land" d="M120 340 L140 335 L158 345 L145 360 Z"></path>
+            <path class="land" d="M780 360 L800 355 L812 365 L802 378 Z"></path>
+            <path class="land" d="M420 410 L438 402 L450 410 L442 422 Z"></path>
+            <path class="land" d="M870 450 L882 444 L892 452 L884 462 Z"></path>
+          </g>
+
+          <!-- Markers + labels (injected by JS) -->
+          <g id="markers"></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ARIA live region for dynamic messages (hidden) -->
+<div class="visually-hidden" aria-live="assertive" id="live"></div>
+
+<script>
+/* =============================================================================
+   APP LOGIC — page flow & animations
+   - Flow: Loading (10s) → Wi‑Fi (2s) → IP Confirm (Yes/No) → Uploading → Success
+   - "No": go back to Wi‑Fi, regenerate IP/speeds, and show confirm again
+   - World map: ~40 server cities; chosen city highlighted; name above map
+   ========================================================================== */
+
+// Utility: pick a random int in range
+const rnd = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+// Utility: pick from array
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// Pages
+const pages = {
+  loading: document.getElementById('page-loading'),
+  wifi:    document.getElementById('page-wifi'),
+  ip:      document.getElementById('page-ip'),
+  upload:  document.getElementById('page-upload'),
+  success: document.getElementById('page-success')
+};
+
+// Helpers to show a page
+function show(name){
+  Object.values(pages).forEach(p => p.classList.remove('active'));
+  pages[name].classList.add('active');
+}
+
+// Loading circle (10 seconds → 100%)
+const loadCircle = document.getElementById('loadFg');
+const loadPct    = document.getElementById('loadPct');
+const CIRC = 2 * Math.PI * 92; // r=92 in SVG
+
+function animateLoading(durationMs = 10000){
+  let start = performance.now();
+  function step(ts){
+    const t = Math.min(1, (ts - start) / durationMs);
+    const pct = Math.round(t * 100);
+    loadPct.textContent = pct + '%';
+    const offset = CIRC * (1 - t);
+    loadCircle.setAttribute('stroke-dashoffset', offset.toFixed(2));
+    if(t < 1) requestAnimationFrame(step);
+    else {
+      // After 10s, go to Wi‑Fi connected for 2s, then IP confirm
+      nextWifiThenIP();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+// Wi‑Fi splash then IP confirm
+function nextWifiThenIP(){
+  show('wifi');
+  // brief pause then IP
+  setTimeout(() => {
+    generateIPAndSpeed();
+    show('ip');
+  }, 1800); // ~2s splash
+}
+
+// Generate random IPv4 and random speeds
+const ipText    = document.getElementById('ipText');
+const speedText = document.getElementById('speedText');
+
+function randomIPv4(){
+  // Avoid obvious reserved blocks for fun (still random, not accurate)
+  const a = pick([23, 31, 45, 52, 63, 72, 89, 102, 104, 107, 142, 172, 173, 185, 192, 198, 203]);
+  const b = rnd(0,255);
+  const c = rnd(0,255);
+  const d = rnd(2,254);
+  return `${a}.${b}.${c}.${d}`;
+}
+function generateIPAndSpeed(){
+  const ip = randomIPv4();
+  const down = (Math.random() * 900 + 50).toFixed(1);
+  const up   = (Math.random() * 400 + 20).toFixed(1);
+  ipText.textContent = ip;
+  speedText.textContent = `Download: ${down} Mbps • Upload: ${up} Mbps`;
+  // announce for screen readers
+  announce(`Detected IP ${ip}. Download ${down} megabits per second. Upload ${up} megabits per second.`);
+}
+
+// IP confirmation buttons
+const btnYes = document.getElementById('btnYes');
+const btnNo  = document.getElementById('btnNo');
+
+btnYes.addEventListener('click', () => {
+  // proceed to uploading animation, then success
+  show('upload');
+  animateUpload(() => {
+    loadWorldAndCity();
+    show('success');
+  });
+});
+
+btnNo.addEventListener('click', () => {
+  // reset: go to Wi‑Fi splash, regenerate, back to IP
+  show('wifi');
+  setTimeout(() => {
+    generateIPAndSpeed();
+    show('ip');
+  }, 1600);
+});
+
+// Upload circle (shorter, e.g., 4.5s)
+const upCircle = document.getElementById('upFg');
+const upPct    = document.getElementById('upPct');
+
+function animateUpload(onDone){
+  let start = performance.now();
+  const DUR = 4500;
+  function step(ts){
+    const t = Math.min(1, (ts - start) / DUR);
+    const pct = Math.round(t * 100);
+    upPct.textContent = pct + '%';
+    const offset = CIRC * (1 - t);
+    upCircle.setAttribute('stroke-dashoffset', offset.toFixed(2));
+    if(t < 1) requestAnimationFrame(step);
+    else {
+      announce('Upload successful.');
+      // small pause, then success page
+      setTimeout(() => onDone && onDone(), 300);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+/* =============================================================================
+   WORLD MAP — server markers and choosing a city (40 total: 7 US + others)
+   We position by rough pixel coords for this stylized map.
+   ========================================================================== */
+const serverCatalog = [
+  // --- Popular US (7) ---
+  { city:"New York, USA",        x: 345, y: 175 },
+  { city:"Los Angeles, USA",     x: 165, y: 250 },
+  { city:"Chicago, USA",         x: 300, y: 190 },
+  { city:"Houston, USA",         x: 310, y: 245 },
+  { city:"Miami, USA",           x: 360, y: 260 },
+  { city:"Seattle, USA",         x: 200, y: 160 },
+  { city:"San Francisco, USA",   x: 185, y: 215 },
+
+  // --- Europe & UK ---
+  { city:"London, UK",           x: 560, y: 140 },
+  { city:"Paris, France",        x: 580, y: 150 },
+  { city:"Berlin, Germany",      x: 600, y: 140 },
+  { city:"Madrid, Spain",        x: 565, y: 180 },
+  { city:"Rome, Italy",          x: 610, y: 175 },
+  { city:"Amsterdam, Netherlands",x: 585, y: 140 },
+  { city:"Dublin, Ireland",      x: 545, y: 130 },
+
+  // --- Asia ---
+  { city:"Tokyo, Japan",         x: 820, y: 180 },
+  { city:"Seoul, South Korea",   x: 800, y: 175 },
+  { city:"Beijing, China",       x: 760, y: 170 },
+  { city:"Shanghai, China",      x: 770, y: 185 },
+  { city:"Bangkok, Thailand",    x: 785, y: 230 },
+  { city:"Mumbai, India",        x: 710, y: 230 },
+  { city:"Singapore",            x: 800, y: 260 },
+  { city:"Hong Kong",            x: 790, y: 205 },
+
+  // --- Oceania ---
+  { city:"Sydney, Australia",    x: 870, y: 360 },
+  { city:"Melbourne, Australia", x: 860, y: 380 },
+  { city:"Brisbane, Australia",  x: 870, y: 335 },
+
+  // --- Middle East & Africa ---
+  { city:"Moscow, Russia",       x: 640, y: 110 },
+  { city:"Istanbul, Turkey",     x: 620, y: 160 },
+  { city:"Dubai, UAE",           x: 650, y: 210 },
+  { city:"Cairo, Egypt",         x: 610, y: 210 },
+  { city:"Johannesburg, South Africa", x: 620, y: 340 },
+
+  // --- Americas (non‑US) ---
+  { city:"Sao Paulo, Brazil",    x: 420, y: 320 },
+  { city:"Buenos Aires, Argentina", x: 440, y: 350 },
+  { city:"Lima, Peru",           x: 380, y: 310 },
+  { city:"Bogota, Colombia",     x: 370, y: 260 },
+  { city:"Mexico City, Mexico",  x: 330, y: 240 },
+
+  // --- Canada ---
+  { city:"Toronto, Canada",      x: 335, y: 165 },
+  { city:"Vancouver, Canada",    x: 220, y: 165 },
+  { city:"Montreal, Canada",     x: 345, y: 160 },
+
+  // --- Bonus globals to reach 40+ ---
+  { city:"Zurich, Switzerland",  x: 595, y: 160 },
+  { city:"Stockholm, Sweden",    x: 600, y: 110 },
+  { city:"Vienna, Austria",      x: 605, y: 155 }
+];
+
+// Build markers on the map (with labels)
+const worldSvg   = document.getElementById('world');
+const markersG   = document.getElementById('markers');
+const cityNameEl = document.getElementById('cityName');
+
+function buildMarkers(){
+  markersG.innerHTML = '';
+  serverCatalog.forEach((s, i) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('data-idx', String(i));
+
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('class','marker');
+    c.setAttribute('cx', s.x);
+    c.setAttribute('cy', s.y);
+    c.setAttribute('r', 4);
+    c.setAttribute('filter','url(#markerGlow)');
+
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('class','label');
+    t.setAttribute('x', s.x + 6);
+    t.setAttribute('y', s.y - 6);
+    t.textContent = s.city;
+
+    g.appendChild(c);
+    g.appendChild(t);
+    markersG.appendChild(g);
+  });
+}
+
+// Highlight a chosen server
+function highlightServer(idx){
+  // remove previous emphasis
+  [...markersG.querySelectorAll('circle')].forEach(el=>{
+    el.setAttribute('r','4');
+    el.style.opacity = '1';
+  });
+  const g = markersG.querySelector(`g[data-idx="${idx}"]`);
+  if(!g) return;
+  const c = g.querySelector('circle');
+  c.setAttribute('r','7');
+  c.style.opacity = '1';
+  c.style.filter = 'drop-shadow(0 0 14px var(--glow))';
+}
+
+// Pick and render final server
+function loadWorldAndCity(){
+  if (!markersG.childElementCount) buildMarkers();
+  const chosenIdx = Math.floor(Math.random()*serverCatalog.length);
+  const chosen = serverCatalog[chosenIdx];
+  cityNameEl.textContent = chosen.city;
+  highlightServer(chosenIdx);
+  announce(`Upload successful. Connected to ${chosen.city}.`);
+}
+
+/* =============================================================================
+   ACCESSIBILITY live announcer
+   ========================================================================== */
+function announce(msg){
+  const live = document.getElementById('live');
+  if(!live) return;
+  live.textContent = '';
+  setTimeout(()=>{ live.textContent = msg; }, 50);
+}
+
+/* =============================================================================
+   INIT — start the 10s loading animation
+   ========================================================================== */
+animateLoading(10000);
+
+/* =============================================================================
+   OPTIONAL: keyboard shortcuts for testing (not shown in UI)
+   - L: Loading
+   - W: Wi‑Fi
+   - I: IP confirm
+   - U: Upload
+   - S: Success
+   ========================================================================== */
+document.addEventListener('keydown', (e)=>{
+  if(e.key.toLowerCase()==='l'){ show('loading'); }
+  if(e.key.toLowerCase()==='w'){ show('wifi'); }
+  if(e.key.toLowerCase()==='i'){ generateIPAndSpeed(); show('ip'); }
+  if(e.key.toLowerCase()==='u'){ show('upload'); animateUpload(()=>{ loadWorldAndCity(); show('success'); }); }
+  if(e.key.toLowerCase()==='s'){ loadWorldAndCity(); show('success'); }
+});
+</script>
+
+<!--
+================================================================================
+EXTRA NOTES (kept in file for length / clarity, no visual output):
+- Single page app with five screens, no routing
+- Animations use requestAnimationFrame for smoothness
+- All assets inline; no external fonts required
+- Colors and sizes tuned for neon green on black
+- World map is stylized — not geographically exact — with ~40 city markers
+- "No" on IP screen returns to Wi‑Fi splash, then regenerates IP/speeds
+- Success screen shows chosen server city name ABOVE the map, as requested
+================================================================================
+-->
+</body>
+</html>
